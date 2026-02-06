@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GST 111 - Comprehensive Exam Practice</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .progress-bar { transition: width 0.3s ease-in-out; }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans text-gray-900 pb-12">
+
+    <div id="app" class="max-w-4xl mx-auto px-4 py-8">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl font-extrabold text-blue-900">GST 111 Practice Portal</h1>
+            <p class="text-gray-500 font-medium">Communication in English I — LASUSTECH Ikorodu</p>
+        </header>
+
+        <div id="setup-screen" class="bg-white p-8 rounded-2xl shadow-xl border border-gray-200 fade-in">
+            <h2 class="text-xl font-bold mb-4 text-gray-800">Exam Instructions</h2>
+            <div class="space-y-6">
+                <div class="bg-blue-50 p-5 rounded-xl text-sm text-blue-800 leading-relaxed border-l-4 border-blue-600">
+                    <ul class="list-disc ml-4 space-y-2">
+                        [span_0](start_span)<li><strong>47 Questions:</strong> Covering Note-taking, Library, Grammar, Idioms, and Phonology[span_0](end_span).</li>
+                        <li><strong>Timed Exam:</strong> Set your duration below. The quiz submits automatically when time ends.</li>
+                        <li><strong>Results:</strong> View your accuracy and a breakdown of every missed question with explanations.</li>
+                    </ul>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Set Timer (Minutes)</label>
+                    <input type="number" id="duration-input" value="30" min="1" max="120" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <button onclick="quizEngine.startQuiz()" class="w-full bg-blue-700 text-white font-bold py-4 rounded-lg hover:bg-blue-800 transition-all shadow-lg text-lg">
+                    START EXAMINATION
+                </button>
+            </div>
+        </div>
+
+        <div id="quiz-screen" class="hidden space-y-6 fade-in">
+            <div class="flex justify-between items-center bg-white p-4 rounded-xl shadow-sm sticky top-4 z-10 border border-gray-200">
+                <div class="flex items-center gap-3">
+                    <span class="text-xs font-bold text-gray-400 tracking-widest uppercase">Timer</span>
+                    <div class="text-xl font-mono font-bold text-red-600" id="timer-display">00:00</div>
+                </div>
+                <div class="text-gray-500 font-medium text-sm">Question <span id="q-current" class="text-blue-700">1</span> of <span id="q-total">47</span></div>
+            </div>
+
+            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                <div id="progress" class="bg-blue-600 h-2.5 rounded-full progress-bar" style="width: 0%"></div>
+            </div>
+
+            <div id="question-card" class="bg-white p-8 rounded-2xl shadow-md min-h-[300px] border border-gray-100">
+                <p id="section-header" class="text-xs font-bold text-blue-500 uppercase mb-2 tracking-wide"></p>
+                <p id="question-text" class="text-xl font-semibold mb-8 leading-snug text-gray-800"></p>
+                <div id="options-container" class="grid gap-3"></div>
+            </div>
+
+            <div class="flex justify-between items-center pt-4">
+                <button onclick="quizEngine.prev()" id="prev-btn" class="px-6 py-3 rounded-lg font-bold bg-white text-gray-600 border border-gray-300 hover:bg-gray-50 disabled:opacity-30 transition">Previous</button>
+                <button onclick="quizEngine.next()" id="next-btn" class="px-6 py-3 rounded-lg font-bold bg-blue-700 text-white hover:bg-blue-800 shadow-md transition">Next</button>
+                <button onclick="quizEngine.submit()" id="submit-btn" class="hidden px-8 py-3 rounded-lg bg-green-600 text-white hover:bg-green-700 font-bold shadow-md transition">Submit Exam</button>
+            </div>
+        </div>
+
+        <div id="result-screen" class="hidden fade-in space-y-8">
+            <div class="bg-white p-8 rounded-2xl shadow-xl text-center border border-gray-200">
+                <h2 class="text-3xl font-black text-gray-800 mb-6">Performance Review</h2>
+                
+                <div class="flex flex-col md:flex-row items-center justify-center gap-12 mb-10">
+                    <div class="relative w-48 h-48">
+                        <canvas id="resultChart" width="200" height="200"></canvas>
+                        <div class="absolute inset-0 flex items-center justify-center flex-col">
+                            <span id="res-percent" class="text-4xl font-black text-gray-800"></span>
+                            <span class="text-xs font-bold text-gray-400 uppercase">Accuracy</span>
+                        </div>
+                    </div>
+                    <div class="text-left grid grid-cols-2 gap-6 w-full md:w-auto">
+                        <div class="bg-green-50 p-4 rounded-xl border border-green-100">
+                            <p class="text-xs font-bold text-green-600 uppercase mb-1">Correct</p>
+                            <p class="text-2xl font-black text-green-700" id="res-correct"></p>
+                        </div>
+                        <div class="bg-red-50 p-4 rounded-xl border border-red-100">
+                            <p class="text-xs font-bold text-red-600 uppercase mb-1">Missed</p>
+                            <p class="text-2xl font-black text-red-700" id="res-wrong"></p>
+                        </div>
+                        <div class="col-span-2 bg-gray-50 p-4 rounded-xl border border-gray-100">
+                            <p class="text-xs font-bold text-gray-400 uppercase mb-1">Feedback</p>
+                            <p class="text-lg font-bold text-gray-800" id="performance-feedback"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-4">
+                    <button onclick="location.reload()" class="flex-1 bg-gray-800 text-white font-bold py-4 rounded-lg hover:bg-gray-900 transition">Retake Exam</button>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <h3 class="text-2xl font-bold text-gray-800 px-2">Review & Corrections</h3>
+                <div id="review-list" class="space-y-4"></div>
+            </div>
+        </div>
+    </div>
+<script>
+  const quizData = [
+  // Section A: Vowel & Consonant Sounds
+  { s: "Phonology", q: "Sounds produced with the lips are called:", a: ["Dental", "Nasal", "Labial", "Alveolar"], c: 2, e: "" },
+  { s: "Phonology", q: "/m/, /n/, /ŋ/ are examples of which type of sounds?", a: ["Oral", "Nasal", "Fricative", "Plosive"], c: 1, e: "" },
+  { s: "Phonology", q: "Which word contains the vowel sound /iː/?", a: ["Sit", "Feet", "Cat", "Hot"], c: 1, e: "" },
+  { s: "Phonology", q: "How many phonemes are in the English language?", a: ["20", "24", "44", "30"], c: 2, e: "" },
+  { s: "Phonology", q: "The /tʃ/ sound in 'church' is an example of what?", a: ["Nasal", "Affricate", "Fricative", "Stop"], c: 1, e: "" },
+
+  // Section B: Syllable & Stress
+  { s: "Phonology", q: "A word made up of one syllable is called:", a: ["Monosyllabic", "Disyllabic", "Trisyllabic", "Polysyllabic"], c: 0, e: "" },
+  { s: "Phonology", q: "A word with three syllables is:", a: ["Monosyllabic", "Disyllabic", "Trisyllabic", "Tetrasyllabic"], c: 2, e: "" },
+  { s: "Phonology", q: "Which syllable is stressed in 'advertisement'?", a: ["ad", "ver", "TISE", "ment"], c: 2, e: "" },
+  { s: "Phonology", q: "Primary stress in 'development' falls on:", a: ["de", "VEL", "op", "ment"], c: 1, e: "" },
+  { s: "Phonology", q: "The word 'important' has how many syllables?", a: ["2", "3", "4", "5"], c: 2, e: "" },
+
+  // Section C: Parts of Speech
+  { s: "Grammar", q: "Next Monday has been declared a 'national' holiday. 'National' is a:", a: ["Noun", "Pronoun", "Adjective", "Verb"], c: 2, e: "" },
+  { s: "Grammar", q: "He appears 'dangerous'. 'Dangerous' is a:", a: ["Noun", "Preposition", "Adverb", "Adjective"], c: 3, e: "" },
+  { s: "Grammar", q: "I left the pen 'on' the table. 'On' is a:", a: ["Verb", "Preposition", "Adjective", "Adverb"], c: 1, e: "" },
+  { s: "Grammar", q: "The coup plotters fought 'one another'. That is a:", a: ["Adjective", "Pronoun", "Preposition", "Adverb"], c: 1, e: "" },
+  { s: "Grammar", q: "The combined effort of the security 'apparatus' rescued them. 'Apparatus' is a:", a: ["Noun", "Verb", "Adverb", "Preposition"], c: 0, e: "" },
+
+  // Section D: Types of Sentences
+  { s: "Grammar", q: "Get out of the class!", a: ["Declarative", "Interrogative", "Imperative", "Exclamatory"], c: 2, e: "" },
+  { s: "Grammar", q: "Did you see the boy?", a: ["Declarative", "Interrogative", "Imperative", "Exclamatory"], c: 1, e: "" },
+  { s: "Grammar", q: "It is good to see you!", a: ["Declarative", "Interrogative", "Imperative", "Exclamatory"], c: 3, e: "" },
+  { s: "Grammar", q: "Things fall apart.", a: ["Declarative", "Interrogative", "Imperative", "Exclamatory"], c: 0, e: "" },
+  { s: "Grammar", q: "Please close the door.", a: ["Declarative", "Interrogative", "Imperative", "Exclamatory"], c: 2, e: "" },
+
+  // Section E: Concord & Mood
+  { s: "Grammar", q: "Neither the boys nor their teacher ______ arrived.", a: ["Has", "Have", "Had", "Will"], c: 0, e: "" },
+  { s: "Grammar", q: "Yam and egg ______ my favourite meal.", a: ["Is", "Are", "Was", "Were"], c: 0, e: "" },
+  { s: "Grammar", q: "Either she or I ______ to sweep the floor.", a: ["Has", "Have", "Am", "Was"], c: 2, e: "" },
+  { s: "Grammar", q: "The doctors ______ the meeting next week.", a: ["Resumes", "Resume", "Resumed", "Resuming"], c: 1, e: "" },
+  { s: "Grammar", q: "The couple disagreed with ______.", a: ["Each other", "One another", "Them", "Theirselves"], c: 0, e: "" },
+
+  // Section F: Note-Taking & Library
+  { s: "Study Skills", q: "Note-making is a/an ______ activity.", a: ["Pre-lecture", "Post-lecture", "Intra-lecture", "None"], c: 1, e: "" },
+  { s: "Study Skills", q: "Apart from lectures, notes can also be taken from:", a: ["Books", "Social media", "Sports commentary", "None"], c: 0, e: "" },
+  { s: "Study Skills", q: "One of the following is a note-taking technique:", a: ["Copying", "Speed thinking", "Abbreviations", "Listening only"], c: 2, e: "" },
+  { s: "Study Skills", q: "Major sources of information in a library include:", a: ["Shelves", "Books & Journals", "Files", "None"], c: 1, e: "" },
+  { s: "Study Skills", q: "Materials that are read only inside the library are kept in the:", a: ["Admin", "Books", "Reference", "Manuscript"], c: 2, e: "" },
+
+  // Section G: Idioms & Phrases
+  { s: "Idioms", q: "Cynthia 'builds castles in the air.' This means she:", a: ["Travels a lot", "Has unrealistic plans", "Is dangerous", "Is rich"], c: 1, e: "" },
+  { s: "Idioms", q: "Adu is the 'black sheep' of the family. This means he:", a: ["Is dark", "Is loved", "Brings shame", "Is smart"], c: 2, e: "" },
+  { s: "Idioms", q: "He comes to school 'once in a blue moon', meaning:", a: ["Often", "Rarely", "Daily", "Never"], c: 1, e: "" },
+  { s: "Idioms", q: "To 'put one’s cards on the table' means to:", a: ["Hide plans", "Reveal intentions", "Win a game", "Laugh"], c: 1, e: "" },
+  { s: "Idioms", q: "A 'cock and bull story' is:", a: ["True", "Interesting", "Implausible", "Short"], c: 2, e: "" },
+
+  // Section H: Logic & Reasoning
+  { s: "Logic", q: "If all humans are mortal and Socrates is human, Socrates is:", a: ["Immortal", "Mortal", "Unknown", "Godly"], c: 1, e: "" },
+  { s: "Logic", q: "Today is Monday. If tomorrow is Tuesday, then tomorrow is:", a: ["Monday", "Tuesday", "Wednesday", "Thursday"], c: 1, e: "" },
+  { s: "Logic", q: "Which statement is valid: All cats are mammals; some mammals are cats.", a: ["Invalid", "Valid", "Unsure", "None"], c: 1, e: "" },
+  { s: "Logic", q: "If A → B and B → C, then A → C. This is an example of:", a: ["Fallacy", "Valid syllogism", "Question", "Opinion"], c: 1, e: "" },
+  { s: "Logic", q: "If p is true and q is false, p ∧ q is:", a: ["True", "False", "Maybe", "Unknown"], c: 1, e: "" },
+
+  // Section I: Writing Skills
+  { s: "Writing", q: "Which is correct for starting a formal letter?", a: ["Hey there,", "Dear Sir/Madam,", "Yo!", "Hi all,"], c: 1, e: "" },
+  { s: "Writing", q: "In reports, the section with findings is called:", a: ["Introduction", "Methodology", "Results", "Summary"], c: 2, e: "" },
+  { s: "Writing", q: "A good paragraph should:", a: ["Have no topic sentence", "Skip details", "Be coherent", "Be random"], c: 2, e: "" },
+  { s: "Writing", q: "Effective letter writing requires:", a: ["Slang", "Clarity", "Abbreviations", "None"], c: 1, e: "" },
+  { s: "Writing", q: "One key to good writing is:", a: ["Consistency", "Noise", "Distraction", "Haste"], c: 0, e: "" },
+
+  // Section J: Listening & Reading
+  { s: "Skills", q: "Active listening involves:", a: ["Ignoring", "Understanding & responding", "Interrupting", "Sleeping"], c: 1, e: "" },
+  { s: "Skills", q: "Scanning in reading is used to find:", a: ["Every word", "Specific info", "Mistakes", "Paragraph count"], c: 1, e: "" },
+  { s: "Skills", q: "Skimming in reading helps you:", a: ["Read slowly", "Read deeply", "Get general idea", "Ignore text"], c: 2, e: "" },
+  { s: "Skills", q: "Listening skills help with:", a: ["Note-making", "Skipping details", "Talking only", "Sleeping"], c: 0, e: "" },
+  { s: "Skills", q: "Good listening requires:", a: ["Judgment", "Open mind", "Interrupting", "Assumption"], c: 1, e: "" },
+
+  // Section K: Language & ICT
+  { s: "Language & ICT", q: "Using someone’s work without permission is:", a: ["Fair use", "Original", "Plagiarism", "Citation"], c: 2, e: "" },
+  { s: "Language & ICT", q: "ICT stands for:", a: ["International Comm Tech", "Internet & Comm Tech", "Information & Comm Tech", "Internal Comm Tech"], c: 2, e: "" },
+  { s: "Language & ICT", q: "One benefit of ICT in language learning is:", a: ["Distraction", "Engagement", "Confusion", "Delay"], c: 1, e: "" },
+  { s: "Language & ICT", q: "Language ICT tools help with:", a: ["Grammar only", "Reading only", "All skills", "None"], c: 2, e: "" },
+  { s: "Language & ICT", q: "Copyright laws protect:", a: ["Ideas alone", "Original work", "Future ideas", "None"], c: 1, e: "" },
+
+  // Section L: Misc Grammar
+  { s: "Grammar", q: "They shared the eggs between Titi and ______.", a: ["I", "Me", "Myself", "Mine"], c: 1, e: "" },
+  { s: "Grammar", q: "The birthday party was rounded ______ with a dance.", a: ["Up", "Off", "Out", "Down"], c: 1, e: "" },
+  { s: "Grammar", q: "International diplomacy made him get ______ with the crime.", a: ["Up", "Off", "Over", "Away"], c: 1, e: "" },
+  { s: "Grammar", q: "A good citizen should abide ______ the laws of the land.", a: ["With", "In", "At", "By"], c: 3, e: "" },
+  { s: "Grammar", q: "Which sentence shows correct subject-verb agreement?", a: ["He go", "They goes", "She goes", "We goes"], c: 2, e: "" }
+];
+  // Add all remaining questions here in the same format
+
+
+const quizEngine = {
+  currentIdx: 0,
+  answers: {},
+  timer: null,
+  timeLeft: 0,
+
+  startQuiz() {
+    const duration = parseInt(document.getElementById('duration-input').value) || 30;
+    this.timeLeft = duration * 60;
+    this.answers = {};
+    this.currentIdx = 0;
+
+    document.getElementById('setup-screen').classList.add('hidden');
+    document.getElementById('quiz-screen').classList.remove('hidden');
+
+    this.renderQuestion();
+    this.startTimer();
+  },
+
+  startTimer() {
+    clearInterval(this.timer);
+    this.timer = setInterval(() => {
+      this.timeLeft--;
+      const mins = Math.floor(this.timeLeft / 60);
+      const secs = this.timeLeft % 60;
+      document.getElementById('timer-display').innerText = `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+      if (this.timeLeft <= 0) this.submit();
+    }, 1000);
+  },
+
+  renderQuestion() {
+    const q = quizData[this.currentIdx];
+    document.getElementById('q-current').innerText = this.currentIdx + 1;
+    document.getElementById('q-total').innerText = quizData.length;
+    document.getElementById('section-header').innerText = q.s;
+    document.getElementById('question-text').innerText = q.q;
+    document.getElementById('progress').style.width = `${((this.currentIdx + 1)/quizData.length)*100}%`;
+
+    const container = document.getElementById('options-container');
+    container.innerHTML = '';
+    q.a.forEach((opt, i) => {
+      const isSelected = this.answers[this.currentIdx] === i;
+      const btn = document.createElement('button');
+      btn.className = `w-full text-left p-4 rounded-xl border-2 transition flex items-center gap-4 ${isSelected ? 'border-blue-600 bg-blue-50' : 'border-gray-100 hover:border-gray-300'}`;
+      btn.innerHTML = `<span class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${isSelected ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-500'}">${String.fromCharCode(65 + i)}</span> <span>${opt}</span>`;
+      btn.onclick = () => { this.answers[this.currentIdx] = i; this.renderQuestion(); };
+      container.appendChild(btn);
+    });
+
+    document.getElementById('prev-btn').disabled = this.currentIdx === 0;
+    if(this.currentIdx === quizData.length - 1) {
+      document.getElementById('next-btn').classList.add('hidden');
+      document.getElementById('submit-btn').classList.remove('hidden');
+    } else {
+      document.getElementById('next-btn').classList.remove('hidden');
+      document.getElementById('submit-btn').classList.add('hidden');
+    }
+  },
+
+  next() { if(this.currentIdx < quizData.length - 1){ this.currentIdx++; this.renderQuestion(); } },
+  prev() { if(this.currentIdx > 0){ this.currentIdx--; this.renderQuestion(); } },
+
+  submit() {
+    clearInterval(this.timer);
+
+    let correctCount = 0;
+    quizData.forEach((q,i)=>{ if(this.answers[i]===q.c) correctCount++; });
+
+    document.getElementById('quiz-screen').classList.add('hidden');
+    document.getElementById('result-screen').classList.remove('hidden');
+
+    const percent = Math.round((correctCount/quizData.length)*100);
+    document.getElementById('res-percent').innerText = `${percent}%`;
+    document.getElementById('res-correct').innerText = correctCount;
+    document.getElementById('res-wrong').innerText = quizData.length - correctCount;
+
+    // Feedback based on performance
+    const feedback = percent === 100 ? "Excellent! Perfect score!" :
+                     percent >= 80 ? "Great job! Minor mistakes." :
+                     percent >= 50 ? "Good effort. Review your mistakes." :
+                     "Needs improvement. Study harder!";
+    document.getElementById('performance-feedback').innerText = feedback;
+
+    // Populate detailed review
+    const reviewList = document.getElementById('review-list');
+    reviewList.innerHTML = '';
+    quizData.forEach((q,i)=>{
+      if(this.answers[i] !== q.c){
+        const div = document.createElement('div');
+        div.className = "bg-red-50 p-4 rounded-xl border border-red-100";
+        div.innerHTML = `<p class="font-bold">${q.q}</p>
+                         <p>Your Answer: ${q.a[this.answers[i]] || 'No answer'}</p>
+                         <p>Correct Answer: ${q.a[q.c]}</p>
+                         <p>Explanation: ${q.e}</p>`;
+        reviewList.appendChild(div);
+      }
+    });
+  }
+};
+</script>
+</body>
+</html>
